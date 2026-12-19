@@ -33,7 +33,11 @@ enable_language(C ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
-        Core/APP/Types/LEDType.h)
+        Core/APP/Types/LEDType.h
+        Core/APP/Tasks/Task_LED.c
+        Core/APP/Tasks/Task_Key.c
+        Core/APP/Tasks/Task_Communicate.c
+)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -51,6 +55,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    Core/APP
 )
 
 # Add project symbols (macros)

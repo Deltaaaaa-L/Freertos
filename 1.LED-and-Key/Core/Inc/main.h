@@ -31,7 +31,7 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "cmsis_os2.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -41,7 +41,7 @@ extern "C" {
 
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN EC */
-
+extern osMessageQueueId_t LEDQueueHandle;
 /* USER CODE END EC */
 
 /* Exported macro ------------------------------------------------------------*/
@@ -57,6 +57,14 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define Key1_Pin GPIO_PIN_3
+#define Key1_GPIO_Port GPIOE
+#define Key0_Pin GPIO_PIN_4
+#define Key0_GPIO_Port GPIOE
+#define LEDG_Pin GPIO_PIN_5
+#define LEDG_GPIO_Port GPIOE
+#define LEDR_Pin GPIO_PIN_5
+#define LEDR_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

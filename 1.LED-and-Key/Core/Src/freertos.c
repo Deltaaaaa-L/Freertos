@@ -25,7 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "Types/LEDType.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -59,7 +59,7 @@ osThreadId_t KeyHandle;
 const osThreadAttr_t Key_attributes = {
   .name = "Key",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityHigh,
 };
 /* Definitions for Communication */
 osThreadId_t CommunicationHandle;
@@ -68,6 +68,18 @@ const osThreadAttr_t Communication_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
+/* Definitions for LED */
+osThreadId_t LEDHandle;
+const osThreadAttr_t LED_attributes = {
+  .name = "LED",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for LEDQueue */
+osMessageQueueId_t LEDQueueHandle;
+const osMessageQueueAttr_t LEDQueue_attributes = {
+  .name = "LEDQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -75,8 +87,9 @@ const osThreadAttr_t Communication_attributes = {
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
-void Key_Control(void *argument);
-void Send_Massage(void *argument);
+extern void StartTask_Key(void *argument);
+extern void StartTask_Communicate(void *argument);
+extern void StartTask_LED(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -102,6 +115,10 @@ void MX_FREERTOS_Init(void) {
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
+  /* Create the queue(s) */
+  /* creation of LEDQueue */
+  LEDQueueHandle = osMessageQueueNew (16, sizeof(LEDMessage*), &LEDQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -111,10 +128,13 @@ void MX_FREERTOS_Init(void) {
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
   /* creation of Key */
-  KeyHandle = osThreadNew(Key_Control, NULL, &Key_attributes);
+  KeyHandle = osThreadNew(StartTask_Key, NULL, &Key_attributes);
 
   /* creation of Communication */
-  CommunicationHandle = osThreadNew(Send_Massage, NULL, &Communication_attributes);
+  CommunicationHandle = osThreadNew(StartTask_Communicate, NULL, &Communication_attributes);
+
+  /* creation of LED */
+  LEDHandle = osThreadNew(StartTask_LED, NULL, &LED_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -142,44 +162,6 @@ void StartDefaultTask(void *argument)
     osDelay(1);
   }
   /* USER CODE END StartDefaultTask */
-}
-
-/* USER CODE BEGIN Header_Key_Control */
-/**
-* @brief Function implementing the Key thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_Key_Control */
-void Key_Control(void *argument)
-{
-  /* USER CODE BEGIN Key_Control */
-  /* Infinite loop */
-  for(;;)
-  {
-    HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_5);
-    osDelay(500);
-  }
-  /* USER CODE END Key_Control */
-}
-
-/* USER CODE BEGIN Header_Send_Massage */
-/**
-* @brief Function implementing the Communication thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_Send_Massage */
-void Send_Massage(void *argument)
-{
-  /* USER CODE BEGIN Send_Massage */
-  /* Infinite loop */
-  for(;;)
-  {
-    HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_5);
-    osDelay(300);
-  }
-  /* USER CODE END Send_Massage */
 }
 
 /* Private application code --------------------------------------------------*/
