@@ -37,6 +37,7 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/APP/Tasks/Task_LED.c
         Core/APP/Tasks/Task_Key.c
         Core/APP/Tasks/Task_Communicate.c
+        Core/APP/Types/KeyType.h
 )
 
 # Add STM32CubeMX generated sources

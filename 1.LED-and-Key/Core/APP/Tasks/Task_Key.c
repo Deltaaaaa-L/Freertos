@@ -2,51 +2,79 @@
 #include "main.h"
 #include "FreeRTOS.h"
 #include "Types/LEDType.h"
-
+#include "TYPES/KeyType.h"
 #include <stdlib.h>
 
-#define IS_KEY_PRESSED() (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_RESET)
-// 按键检测间隔（ms）
-#define KEY_CHECK_INTERVAL 10
-// 连续检测到高电平的次数，确认松开后才允许下一次触发
-#define KEY_RELEASE_COUNT 2
+/*
+ * 扫描全部按键。
+ * 返回值的第 i 位为 1，表示第 i 个按键刚刚被按下了一次。
+ */
+static uint32_t Key_Scan(void) {
+    uint32_t events = 0U;
 
-uint8_t isKey1Clicked(void) {
-    static uint8_t pressed = 0; // 本次按下是否已上报
-    static uint8_t release_count = 0; // 连续检测到释放的次数
+    for (uint32_t i = 0U; i < KEY_COUNT; i++) {
+        Key *key = &keys[i];
 
-    if (!pressed) {
-        if (IS_KEY_PRESSED()) {
-            pressed = 1; // 首次采样到低电平就上报，短按也不会漏
-            release_count = 0;
-            return 1;
+        uint8_t is_pressed =
+                (HAL_GPIO_ReadPin(key->port, key->pin) == GPIO_PIN_RESET);
+
+        if (!key->pressed) {
+            if (is_pressed) {
+                key->pressed = 1U;
+                key->release_count = 0U;
+                events |= ((uint32_t) 1U << i);
+            }
+        } else if (is_pressed) {
+            /* 还按着，清零松开计数，不重复触发 */
+            key->release_count = 0U;
+        } else {
+            /* 采到高电平，累计松开次数 */
+            key->release_count++;
+
+            if (key->release_count >= KEY_RELEASE_COUNT) {
+                key->pressed = 0U;
+                key->release_count = 0U;
+            }
         }
-        return 0;
     }
 
-    if (IS_KEY_PRESSED()) {
-        release_count = 0; // 还按着，忽略抖动，不重复触发
-    } else {
-        release_count++;
-        if (release_count >= KEY_RELEASE_COUNT) {
-            pressed = 0; // 稳定松开，允许下一次按下
-            release_count = 0;
-        }
+    return events;
+}
+
+static void Key_HandlePressed(Key *key) {
+    LEDState next_state =
+            (key->led_state == LEDState_Off) ? LEDState_On : LEDState_Off;
+
+    LEDMessage *message = pvPortMalloc(sizeof(*message));
+    if (message == NULL) {
+        return;
     }
 
-    return 0;
+    message->color = key->led_color;
+    message->state = next_state;
+
+    if (osMessageQueuePut(LEDQueueHandle, &message, 0U, osWaitForever) != osOK) {
+        vPortFree(message);
+        return;
+    }
+
+    /* 入队成功后，消息由 LED 任务释放 */
+    key->led_state = next_state;
 }
 
 void StartTask_Key(void *argument) {
-    LEDState state = LEDState_Off;
+
     for (;;) {
-        if (isKey1Clicked()) {
-            state = !state;
-            LEDMessage *message = pvPortMalloc(sizeof(LEDMessage));
-            message->color = LEDColor_Red;
-            message->state = state;
-            osMessageQueuePut(LEDQueueHandle, (&message), 0, osWaitForever);
+
+        uint32_t events = Key_Scan();
+
+        for (uint32_t i = 0U; i < KEY_COUNT; i++) {
+            if ((events & ((uint32_t) 1U << i)) != 0U) {
+                Key_HandlePressed(&keys[i]);
+            }
         }
-        osDelay(KEY_CHECK_INTERVAL);
+
+        osDelay(KEY_CHECK_INTERVAL_MS);
     }
 }
+
