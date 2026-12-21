@@ -63,7 +63,6 @@ static void Key_HandlePressed(Key *key) {
 }
 
 void StartKeyTask(void *argument) {
-
     for (;;) {
 
         uint32_t events = Key_Scan();
