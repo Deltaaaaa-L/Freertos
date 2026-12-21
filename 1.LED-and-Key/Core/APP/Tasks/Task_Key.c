@@ -62,7 +62,7 @@ static void Key_HandlePressed(Key *key) {
     key->led_state = next_state;
 }
 
-void StartTask_Key(void *argument) {
+void StartKeyTask(void *argument) {
 
     for (;;) {
 

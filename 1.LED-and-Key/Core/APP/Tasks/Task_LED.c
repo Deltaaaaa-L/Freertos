@@ -3,7 +3,7 @@
 #include "main.h"
 #include "FreeRTOS.h"
 
-void StartTask_LED(void *argument) {
+void StartLEDTask(void *argument) {
     for (;;) {
         LEDMessage *message;
         osMessageQueueGet(LEDQueueHandle, &message, 0, osWaitForever);

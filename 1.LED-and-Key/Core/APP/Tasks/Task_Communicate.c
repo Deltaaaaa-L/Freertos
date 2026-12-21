@@ -1,6 +1,6 @@
 #include "cmsis_os2.h"
 
-void StartTask_Communicate(void *argument)
+void StartCommunicateTask(void *argument)
 {
     for (;;)
     {

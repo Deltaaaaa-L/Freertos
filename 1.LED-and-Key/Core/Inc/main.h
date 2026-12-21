@@ -24,6 +24,7 @@
 
 #ifdef __cplusplus
 extern "C" {
+
 #endif
 
 /* Includes ------------------------------------------------------------------*/
@@ -42,6 +43,7 @@ extern "C" {
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN EC */
 extern osMessageQueueId_t LEDQueueHandle;
+extern osMessageQueueId_t CommunicationQueueHandle;
 /* USER CODE END EC */
 
 /* Exported macro ------------------------------------------------------------*/

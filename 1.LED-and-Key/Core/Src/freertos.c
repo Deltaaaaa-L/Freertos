@@ -66,7 +66,7 @@ osThreadId_t CommunicationHandle;
 const osThreadAttr_t Communication_attributes = {
   .name = "Communication",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityHigh1,
 };
 /* Definitions for LED */
 osThreadId_t LEDHandle;
@@ -80,6 +80,11 @@ osMessageQueueId_t LEDQueueHandle;
 const osMessageQueueAttr_t LEDQueue_attributes = {
   .name = "LEDQueue"
 };
+/* Definitions for CommunicationQueue */
+osMessageQueueId_t CommunicationQueueHandle;
+const osMessageQueueAttr_t CommunicationQueue_attributes = {
+  .name = "CommunicationQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -87,9 +92,9 @@ const osMessageQueueAttr_t LEDQueue_attributes = {
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
-extern void StartTask_Key(void *argument);
-extern void StartTask_Communicate(void *argument);
-extern void StartTask_LED(void *argument);
+extern void StartKeyTask(void *argument);
+extern void StartCommunicateTask(void *argument);
+extern void StartLEDTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -119,6 +124,9 @@ void MX_FREERTOS_Init(void) {
   /* creation of LEDQueue */
   LEDQueueHandle = osMessageQueueNew (16, sizeof(LEDMessage*), &LEDQueue_attributes);
 
+  /* creation of CommunicationQueue */
+  CommunicationQueueHandle = osMessageQueueNew (16, sizeof(uint8_t), &CommunicationQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -128,13 +136,13 @@ void MX_FREERTOS_Init(void) {
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
   /* creation of Key */
-  KeyHandle = osThreadNew(StartTask_Key, NULL, &Key_attributes);
+  KeyHandle = osThreadNew(StartKeyTask, NULL, &Key_attributes);
 
   /* creation of Communication */
-  CommunicationHandle = osThreadNew(StartTask_Communicate, NULL, &Communication_attributes);
+  CommunicationHandle = osThreadNew(StartCommunicateTask, NULL, &Communication_attributes);
 
   /* creation of LED */
-  LEDHandle = osThreadNew(StartTask_LED, NULL, &LED_attributes);
+  LEDHandle = osThreadNew(StartLEDTask, NULL, &LED_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
