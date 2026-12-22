@@ -1,0 +1,10 @@
+# CLion / CMake build output
+/build/
+/cmake-build-*/
+
+# CLion local, machine-specific files
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/
+/.idea/debug-profiles.local.json
+CMakeUserPresets.json
