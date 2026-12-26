@@ -203,65 +203,50 @@ void StartKeyTask(void *argument) {
     static const char msgBoth[] = "KEY0与KEY1都按下\r\n";
 
     uint8_t raw;
-    uint8_t candidate = 0U; /* 正在确认的状态 */
+    uint8_t last_raw = 0U; /* 上次采样值 */
     uint8_t stable = 0U; /* 已经确认的稳定状态 */
-    uint8_t same_count = 0U; /* candidate 连续出现的次数 */
+    uint8_t count = 0U; /* last_raw 连续出现了几次 */
 
     for (;;) {
-        /* 先完整读取两个按键的状态 */
+        /* 读取两个按键的当前状态 */
         raw = 0U;
-        if (HAL_GPIO_ReadPin(Key0_GPIO_Port, Key0_Pin) == GPIO_PIN_RESET) {
+        if (HAL_GPIO_ReadPin(Key0_GPIO_Port, Key0_Pin) == GPIO_PIN_RESET)
             raw |= KEY0_DOWN;
-        }
-        if (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_RESET) {
+        if (HAL_GPIO_ReadPin(Key1_GPIO_Port, Key1_Pin) == GPIO_PIN_RESET)
             raw |= KEY1_DOWN;
-        }
 
-        /* 消抖 */
-        if (raw == candidate) {
-            if (same_count < KEY_DEBOUNCE_SAMPLES) {
-                same_count++;
+
+        /* 消抖：连续 3 次采样一样 */
+        if (raw == last_raw) {
+            if (count < KEY_DEBOUNCE_SAMPLES) {
+                count++;
             }
         } else {
-            candidate = raw;
-            same_count = 1U;
+            last_raw = raw;
+            count = 1U;
         }
 
-        /* 只有稳定状态真正变化时才处理 */
-        if ((same_count >= KEY_DEBOUNCE_SAMPLES) &&
-            (candidate != stable)) {
-            uint8_t previous = stable;
-            uint8_t newly_pressed;
-
-            stable = candidate;
-
-            /* 这一轮哪些键是从“未按下”变成了“按下” */
-            newly_pressed = (uint8_t) (stable & (uint8_t) (~previous));
-
-            /* 进入双键状态：只发一次组合事件 */
-            if ((stable == KEY_BOTH_DOWN) &&
-                (previous != KEY_BOTH_DOWN)) {
-                xEventGroupSetBits(AppEventHandle, KEY_BOTH_EVENT);
-            }
-
+        /* 连续 3 次一致，并且稳定状态确实变化了，才处理一次 */
+        if ((count >= KEY_DEBOUNCE_SAMPLES) && (raw != stable)) {
             /* 哪个键新按下，就打印哪个键 */
-            if ((newly_pressed & KEY0_DOWN) != 0U) {
+            if ((raw & KEY0_DOWN) && !(stable & KEY0_DOWN))
                 HAL_UART_Transmit(&huart1, (const uint8_t *) msgKey0,
                                   (uint16_t) strlen(msgKey0), HAL_MAX_DELAY);
-            }
-            if ((newly_pressed & KEY1_DOWN) != 0U) {
+
+            if ((raw & KEY1_DOWN) && !(stable & KEY1_DOWN))
                 HAL_UART_Transmit(&huart1, (const uint8_t *) msgKey1,
                                   (uint16_t) strlen(msgKey1), HAL_MAX_DELAY);
-            }
 
-            /* 进入双键状态时打印一次组合日志 */
-            if ((stable == KEY_BOTH_DOWN) &&
-                (previous != KEY_BOTH_DOWN)) {
+            /* 进入双键状态：只发一次事件，只打印一次组合日志 */
+            if (raw == KEY_BOTH_DOWN) {
+                xEventGroupSetBits(AppEventHandle, KEY_BOTH_EVENT);
                 HAL_UART_Transmit(&huart1, (const uint8_t *) msgBoth,
                                   (uint16_t) strlen(msgBoth), HAL_MAX_DELAY);
             }
-        }
 
+            /* 确认后的状态才更新 */
+            stable = raw;
+        }
         osDelay(10);
     }
     /* USER CODE END StartKeyTask */
